@@ -28,7 +28,7 @@
 | `env.yaml` | Переменные этой копии (не коммитится) | Нет |
 | `rules/` | Общие расширения правил (раздел 6) | Нет |
 | `bin/` | Служебные скрипты, например `bin/check-config` — проверка YAML по схемам | Нет |
-| `templates/` | Шаблоны: `env.yaml`, `secrets.yaml`, `ws.yaml`, `task.yaml`, `task.md`, `hook.md`, `ws-rule.md` | Нет |
+| `templates/` | Шаблоны: `env.yaml`, `secrets.yaml`, `ws.yaml`, `task.yaml`, `task.md`, `variant.md`, `risks.md`, `hook.md`, `ws-rule.md` | Нет |
 | `registry/` | Файлы учёта, например `registry/WORKTREES.md` | Нет |
 | `hooks/` | Хуки — инструкции, которые агент выполняет по вызову `hook:<имя>` или по событию из `hooks/TRIGGERS.md` (раздел 8) | Нет |
 | `infra/` | Служебная инфраструктура, например `infra/nginx-env/` — прокси стендов | Нет |
@@ -183,7 +183,7 @@
 | `rules/merge-requests.md` | Оформление merge request |
 | `rules/stands-proxy.md` | Стенды: порты, прокси, учётные данные |
 | `rules/human-readable-texts.md` | Тексты, которые читает человек |
-| `rules/task-documents.md` | Документы задачи: контекст в `.context.md`, вопросы в `questions.md`, план в `plan.md` |
+| `rules/task-documents.md` | Документы задачи: контекст в `.context.md`, вопросы в `questions.md`, план в `plan.md`, варианты решения в `variants/` |
 
 ---
 
