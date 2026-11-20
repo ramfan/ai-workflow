@@ -239,7 +239,7 @@ def check_ws(env, secrets, ws_dir):
             err(path, "stands: ожидался словарь")
     for entry in os.listdir(ws_dir):
         full = os.path.join(ws_dir, entry)
-        if os.path.isdir(full) and entry not in ("rules", "tasks", "_archive"):
+        if os.path.isdir(full) and entry not in ("rules", "hooks", "tasks", "_archive"):
             err(path, f"лишняя папка в корне пространства: {entry}")
     for sub in ("tasks", "_archive"):
         sd = os.path.join(ws_dir, sub)
