@@ -32,3 +32,6 @@ git:
   push: false
   # Заголовок merge request, одинаковый во всех репозиториях задачи. null - MR не создаётся.
   merge_request_title: null
+  # Прямые коммиты и push в защищённую ветку branch (ws.yaml -> git.protected_branches).
+  #   false - запрещены (по умолчанию); true - разрешены, только fast-forward, без MR (rules/worktrees.md, п. 3.8).
+  allow_protected: false

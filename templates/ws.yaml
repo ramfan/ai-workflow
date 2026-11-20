@@ -27,6 +27,13 @@ git:
   root_branch: true
   # Указывать ли ключ задачи (task.yaml -> jira) в сообщениях коммитов.
   jira_in_commit: true
+  # Защищённые ветки: имена или шаблоны с *. Прямые коммиты и push - только при task.yaml -> git.allow_protected: true.
+  # Нет поля - [master, main, develop, "release/*"].
+  protected_branches:
+    - master
+    - main
+    - develop
+    - "release/*"
 
 # Правила пространства: пути относительно папки пространства. Читаются после общих правил $ROOT/rules/.
 rules: []

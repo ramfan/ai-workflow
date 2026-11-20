@@ -4,6 +4,7 @@
 Использование: bin/check-config [<ws>]
 Ничего не меняет. Значения секретов не выводит.
 """
+import fnmatch
 import os
 import re
 import sys
@@ -18,6 +19,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 KEY_RE = re.compile(r"^[A-Z][A-Z0-9_]*$")
 WS_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 SUBST_RE = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
+DEFAULT_PROTECTED = ["master", "main", "develop", "release/*"]
 
 errors = {}
 
@@ -215,6 +217,8 @@ def check_ws(env, secrets, ws_dir):
             "submodules": (True, is_bool),
             "root_branch": (True, is_bool),
             "jira_in_commit": (True, is_bool),
+            "protected_branches": (False, lambda v: None if isinstance(v, list) and all(isinstance(x, str) and x.strip() for x in v)
+                                   else "ожидался список непустых строк"),
         }, "git.")
     else:
         err(path, "git: ожидался словарь")
@@ -237,6 +241,9 @@ def check_ws(env, secrets, ws_dir):
                 err(path, "stands.proxy: true, но в env.yaml proxy.dir = null")
         else:
             err(path, "stands: ожидался словарь")
+    protected = DEFAULT_PROTECTED
+    if isinstance(d.get("git"), dict) and isinstance(d["git"].get("protected_branches"), list):
+        protected = d["git"]["protected_branches"]
     for entry in os.listdir(ws_dir):
         full = os.path.join(ws_dir, entry)
         if os.path.isdir(full) and entry not in ("rules", "hooks", "tasks", "_archive"):
@@ -248,10 +255,10 @@ def check_ws(env, secrets, ws_dir):
         for t in sorted(os.listdir(sd)):
             td = os.path.join(sd, t)
             if os.path.isdir(td):
-                check_task(td)
+                check_task(td, protected)
 
 
-def check_task(td):
+def check_task(td, protected=None):
     path = os.path.join(td, "task.yaml")
     if not os.path.isfile(path):
         err(td, "папка без task.yaml, не задача")
@@ -276,7 +283,19 @@ def check_task(td):
             "commit": (True, is_tri),
             "push": (True, is_tri),
             "merge_request_title": (True, is_str_or_null),
+            "allow_protected": (False, is_bool),
         }, "git.")
+        g = d["git"]
+        br = g.get("branch")
+        is_prot = isinstance(br, str) and any(fnmatch.fnmatchcase(br, pat) for pat in (protected or DEFAULT_PROTECTED))
+        allow = g.get("allow_protected") is True
+        if d.get("stage") == "implement":
+            if is_prot and not allow:
+                err(path, f"git.branch: '{br}' - защищённая ветка, нужен git.allow_protected: true")
+            if allow and not is_prot:
+                err(path, f"git.allow_protected: true, но '{br}' не защищённая ветка")
+            if allow and g.get("merge_request_title") is not None:
+                err(path, "git.merge_request_title: при прямом push в защищённую ветку должно быть null")
         if d.get("stage") == "implement" and d["git"].get("branch") is None:
             err(path, "git.branch: для stage: implement ветка обязательна")
         for k in ("branch", "merge_request_title"):
