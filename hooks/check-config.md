@@ -25,7 +25,7 @@
    - в корне пространства нет папок, кроме `rules/`, `tasks/`, `_archive/`.
 4. **Задачи.** Для каждой папки в `workspaces/<ws>/tasks/` и `_archive/`:
    - есть `task.yaml`; нет — «папка без `task.yaml`, не задача»;
-   - сверь со схемой (раздел 4): файл `issue` существует, `stage: implement` требует `git.branch` не `null`, значения `commit` / `push` из `true | ask | false`, связи `git.allow_protected` с `git.branch` и `merge_request_title` (раздел 4, «Проверки связей»).
+   - сверь со схемой (раздел 4): файл `issue` существует, `stage` из `research | plan | implement | release | merge`, `stage: implement` требует `git.branch` не `null`, `release` — непустой `release_branches`, `merge` — непустой `merge_branches`, значения `commit` / `push` из `true | ask | false`, связи целевых веток стадии с `allow_protected` и `merge_request_title` (раздел 4, «Проверки связей»).
 
 ## Результат
 

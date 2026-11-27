@@ -83,6 +83,18 @@ def any_ok(v):
     return None
 
 
+def is_branch_list(v):
+    if not isinstance(v, list):
+        return "ожидался список веток"
+    if not all(isinstance(x, str) and x.strip() for x in v):
+        return "элементы должны быть непустыми строками"
+    if any(x.startswith("<") for x in v):
+        return "осталась заглушка"
+    if len(set(v)) != len(v):
+        return "ветки повторяются"
+    return None
+
+
 class Env:
     def __init__(self):
         self.path = os.path.join(ROOT, "env.yaml")
@@ -269,7 +281,7 @@ def check_task(td, protected=None):
     check_keys(path, d, {
         "issue": (True, is_str),
         "jira": (True, is_str_or_null),
-        "stage": (True, is_enum("research", "plan", "implement")),
+        "stage": (True, is_enum("research", "plan", "implement", "release", "merge")),
         "journal": (True, is_bool),
         "git": (True, any_ok),
     })
@@ -283,21 +295,43 @@ def check_task(td, protected=None):
             "commit": (True, is_tri),
             "push": (True, is_tri),
             "merge_request_title": (True, is_str_or_null),
+            "release_branches": (False, is_branch_list),
+            "merge_branches": (False, is_branch_list),
             "allow_protected": (False, is_bool),
         }, "git.")
         g = d["git"]
+        stage = d.get("stage")
         br = g.get("branch")
-        is_prot = isinstance(br, str) and any(fnmatch.fnmatchcase(br, pat) for pat in (protected or DEFAULT_PROTECTED))
         allow = g.get("allow_protected") is True
-        if d.get("stage") == "implement":
-            if is_prot and not allow:
-                err(path, f"git.branch: '{br}' - защищённая ветка, нужен git.allow_protected: true")
-            if allow and not is_prot:
-                err(path, f"git.allow_protected: true, но '{br}' не защищённая ветка")
+        lists = {"release": "release_branches", "merge": "merge_branches"}
+
+        def is_prot(b):
+            return isinstance(b, str) and any(fnmatch.fnmatchcase(b, pat) for pat in (protected or DEFAULT_PROTECTED))
+
+        targets, field = [], None
+        if stage == "implement":
+            targets, field = ([br] if isinstance(br, str) else []), "git.branch"
+            if br is None:
+                err(path, "git.branch: для stage: implement ветка обязательна")
             if allow and g.get("merge_request_title") is not None:
                 err(path, "git.merge_request_title: при прямом push в защищённую ветку должно быть null")
-        if d.get("stage") == "implement" and d["git"].get("branch") is None:
-            err(path, "git.branch: для stage: implement ветка обязательна")
+        elif stage in lists:
+            field = f"git.{lists[stage]}"
+            v = g.get(lists[stage], [])
+            targets = v if isinstance(v, list) else []
+            if not targets:
+                err(path, f"{field}: для stage: {stage} нужен непустой список веток")
+            if g.get("merge_request_title") is not None:
+                err(path, f"git.merge_request_title: в stage: {stage} должно быть null, изменения отправляются прямо в ветки")
+            if stage == "merge" and br in targets:
+                err(path, f"git.merge_branches: '{br}' - это git.branch, ветка не вливается сама в себя")
+        if field:
+            prot = [b for b in targets if is_prot(b)]
+            for b in prot:
+                if not allow:
+                    err(path, f"{field}: '{b}' - защищённая ветка, нужен git.allow_protected: true")
+            if allow and targets and not prot:
+                err(path, f"git.allow_protected: true, но в {field} нет защищённых веток")
         for k in ("branch", "merge_request_title"):
             v = d["git"].get(k)
             if isinstance(v, str) and v.startswith("<"):

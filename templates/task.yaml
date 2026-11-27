@@ -11,6 +11,9 @@ jira: null
 #   research  - исследование. Worktree без ветки, только чтение. Коммиты и push запрещены.
 #   plan      - исследование и план. То же, что research; результат - документы с планом в папке задачи.
 #   implement - реализация. Worktree на ветке задачи, правки, коммиты и push по настройкам ниже.
+#   release   - выпуск версии в каждой ветке из git.release_branches по правилу выпуска пространства.
+#   merge     - влитие изменений задачи в каждую ветку из git.merge_branches, без повышения версии.
+#   В release и merge изменения уходят прямым push fast-forward, без MR (rules/worktrees.md, п. 3.9).
 stage: research
 
 # Вести журнал выполнения в journal/ (rules/journal.md).
@@ -18,9 +21,15 @@ journal: true
 
 git:
   # От какой ветки создаётся ветка задачи. В стадии research/plan - какую ветку исследовать, если branch пуст.
+  # В merge вместе с branch задаёт, что вливать: коммиты base_branch..branch.
   base_branch: master
   # Ветка задачи. Одно имя во всех репозиториях и подмодулях задачи. null - не задана (для implement обязательна).
+  # В merge - ветка, из которой берутся изменения; в неё ничего не коммитится.
   branch: null
+  # Ветки для выпуска версии в стадии release, в порядке выпуска. Например [1.2.x, 1.3.x]. Для release обязательны.
+  release_branches: []
+  # Ветки для влития в стадии merge, в порядке влития. Например [1.2.x, 1.3.x]. Для merge обязательны.
+  merge_branches: []
   # Ветка задачи в корневом репозитории (для пространств с подмодулями):
   #   true  - ветка создаётся и в корне: коммит с обновлением указателя подмодуля, MR в корне.
   #   false - в корне ветки нет: правки, коммиты и MR только в подмодулях.
@@ -30,8 +39,9 @@ git:
   commit: ask
   # Push и создание merge request: true - разрешены; ask - перед каждым спросить; false - запрещены.
   push: false
-  # Заголовок merge request, одинаковый во всех репозиториях задачи. null - MR не создаётся.
+  # Заголовок merge request, одинаковый во всех репозиториях задачи. null - MR не создаётся. В release и merge - только null.
   merge_request_title: null
-  # Прямые коммиты и push в защищённую ветку branch (ws.yaml -> git.protected_branches).
+  # Прямые коммиты и push в защищённые целевые ветки стадии (ws.yaml -> git.protected_branches):
+  # branch в implement, release_branches в release, merge_branches в merge.
   #   false - запрещены (по умолчанию); true - разрешены, только fast-forward, без MR (rules/worktrees.md, п. 3.8).
   allow_protected: false
