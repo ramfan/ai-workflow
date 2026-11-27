@@ -86,17 +86,18 @@
 |---|---|---|---|
 | `issue` | строка, путь относительно папки задачи | да | Файл с описанием задачи. Должен существовать. |
 | `jira` | строка или `null` | да | Ключ задачи в трекере. Нужен в коммитах, если `ws.yaml` → `git.jira_in_commit: true`. |
-| `stage` | `research` \| `plan` \| `implement` \| `release` \| `merge` | да | Стадия (раздел 4.1). |
+| `stage` | `research` \| `plan` \| `implement` \| `release` \| `transfer` | да | Стадия (раздел 4.1). |
 | `journal` | булево | да | Вести журнал (`rules/journal.md`). |
 | `git` | словарь | да | |
-| `git.base_branch` | строка | да | От какой ветки создаётся ветка задачи. В `research`/`plan` — какую ветку исследовать, если `branch` пуст. В `merge` вместе с `branch` задаёт, что вливать (`rules/worktrees.md`, п. 3.9). В `release` не используется. |
-| `git.branch` | строка или `null` | да | Ветка задачи. Для `implement` обязательна (не `null`). Одно имя во всех репозиториях и подмодулях. В `merge` — ветка, из которой берутся изменения; в неё ничего не коммитится. В `release` не используется. |
+| `git.base_branch` | строка | да | От какой ветки создаётся ветка задачи. В `research`/`plan` — какую ветку исследовать, если `branch` пуст. В `transfer` со стратегией `cherry-pick` вместе с `branch` задаёт, какие коммиты переносить (`rules/worktrees.md`, п. 3.9). В `release` не используется. |
+| `git.branch` | строка или `null` | да | Ветка задачи. Для `implement` обязательна (не `null`). Одно имя во всех репозиториях и подмодулях. В `transfer` — ветка, из которой переносится решение; в неё ничего не коммитится. При стратегии `merge` обязательна. В `release` не используется. |
 | `git.release_branches` | список строк | нет | Ветки, в которых выпускается версия в стадии `release`, в порядке выпуска. Нет поля — `[]`. |
-| `git.merge_branches` | список строк | нет | Ветки, в которые вливаются изменения задачи в стадии `merge`, в порядке влития. Нет поля — `[]`. |
+| `git.target_branches` | список строк | нет | Ветки, в которые переносится решение в стадии `transfer`, в порядке переноса. Нет поля — `[]`. |
+| `git.transfer_strategy` | `cherry-pick` \| `merge` \| `null` | нет | Способ переноса в стадии `transfer`: `cherry-pick` — выбранные коммиты по одному (`git cherry-pick -x`); `merge` — вся ветка `branch` одним коммитом слияния (`git merge --no-ff`). Нет поля — `null`. В `transfer` обязательна; агент стратегию не выбирает. |
 | `git.root_branch` | булево или `null` | да | Переопределение `ws.yaml` → `git.root_branch`. `null` — взять из пространства. |
 | `git.commit` | `true` \| `ask` \| `false` | да | Коммиты: разрешены / спрашивать перед каждым / запрещены. |
 | `git.push` | `true` \| `ask` \| `false` | да | Push и создание MR: разрешены / спрашивать перед каждым / запрещены. |
-| `git.merge_request_title` | строка или `null` | да | Заголовок MR, одинаковый во всех репозиториях задачи. `null` — MR не создаётся. В `release` и `merge` — только `null`. |
+| `git.merge_request_title` | строка или `null` | да | Заголовок MR, одинаковый во всех репозиториях задачи. `null` — MR не создаётся. В `release` и `transfer` — только `null`. |
 | `git.allow_protected` | булево | нет | Разрешение на прямые коммиты и push в защищённые целевые ветки стадии (`rules/worktrees.md`, п. 3.8). Нет поля — `false`. |
 
 **Целевые ветки стадии** — ветки, в которые стадия коммитит и отправляет изменения:
@@ -106,15 +107,17 @@
 | `research`, `plan` | нет |
 | `implement` | `git.branch` |
 | `release` | `git.release_branches` |
-| `merge` | `git.merge_branches` |
+| `transfer` | `git.target_branches` |
 
 Проверки связей:
-- `release` с пустым `release_branches` или `merge` с пустым `merge_branches` — ошибка;
-- в `release_branches` или `merge_branches` пустая строка, повтор или заглушка `<...>` — ошибка;
-- в `merge` ветка `git.branch` входит в `merge_branches` — ошибка: ветка не вливается сама в себя;
-- в `release` и `merge` `merge_request_title` не `null` — ошибка: изменения отправляются прямо в целевые ветки;
-- в `implement`, `release`, `merge` есть защищённая целевая ветка (`ws.yaml` → `git.protected_branches`), а `allow_protected` не `true` — ошибка;
-- в `implement`, `release`, `merge` `allow_protected: true`, а защищённых целевых веток нет — ошибка: разрешение не к той ветке;
+- `release` с пустым `release_branches` или `transfer` с пустым `target_branches` — ошибка;
+- в `release_branches` или `target_branches` пустая строка, повтор или заглушка `<...>` — ошибка;
+- `transfer` без `transfer_strategy` (`null` или поля нет) — ошибка: способ переноса задаёт человек;
+- `transfer` со стратегией `merge` и `branch: null` — ошибка: не из чего переносить;
+- в `transfer` ветка `git.branch` входит в `target_branches` — ошибка: ветка не переносится сама в себя;
+- в `release` и `transfer` `merge_request_title` не `null` — ошибка: изменения отправляются прямо в целевые ветки;
+- в `implement`, `release`, `transfer` есть защищённая целевая ветка (`ws.yaml` → `git.protected_branches`), а `allow_protected` не `true` — ошибка;
+- в `implement`, `release`, `transfer` `allow_protected: true`, а защищённых целевых веток нет — ошибка: разрешение не к той ветке;
 - в `implement` `allow_protected: true` и `merge_request_title` не `null` — ошибка: при прямом push MR не создаётся.
 
 ### 4.1. Стадии
@@ -125,11 +128,11 @@
 | `plan` | То же, что `research`, плюс план в `$TASK/plan.md` или, если есть варианты, в папке варианта (только план, без вопросов — `rules/task-documents.md`). Код не правит. | Без ветки, только чтение | Запрещены |
 | `implement` | Правит код по описанию и плану, если он есть. | На ветке `git.branch` | По `git.commit` / `git.push` |
 | `release` | Выпускает версию в каждой ветке из `git.release_branches` по правилу выпуска пространства. Если у пространства нет правила выпуска — стадия не выполняется, спроси. | Без локальной ветки, отдельный на каждую пару «целевая ветка — репозиторий» (`rules/worktrees.md`, п. 3.9) | По `git.commit` / `git.push`, только fast-forward, без MR |
-| `merge` | Вливает изменения задачи в каждую ветку из `git.merge_branches` (`rules/worktrees.md`, п. 3.9). Версию не повышает и ничего не выпускает. | Как в `release` | Как в `release` |
+| `transfer` | Переносит готовое решение из одной ветки в каждую ветку из `git.target_branches` напрямую, без промежуточных веток и MR, стратегией из `git.transfer_strategy` (`rules/worktrees.md`, п. 3.9). Версию не повышает и ничего не выпускает. | Как в `release` | Как в `release` |
 
 Стадию меняет только пользователь в `task.yaml`. Если по итогам `research` или `plan` нужны правки — сообщи пользователю и остановись.
 
-Одна задача может пройти несколько стадий по очереди, например `implement` → `merge` → `release`. Поля для следующих стадий (`release_branches`, `merge_branches`) можно заполнить заранее: в других стадиях они не используются.
+Одна задача может пройти несколько стадий по очереди, например `implement` → `transfer` → `release`. Поля для следующих стадий (`release_branches`, `target_branches`, `transfer_strategy`) можно заполнить заранее: в других стадиях они не используются.
 
 Соответствие старым Markdown-задачам: «исследование» → `research`, «исследование + план» → `plan`, «исправление», «реализация» → `implement`; «разрешены» → `true`, «только по согласованию» → `ask`, «запрещён» → `false`.
 
@@ -156,11 +159,12 @@
 | Менять `env.yaml`, `ws.yaml`, `task.yaml`, `$SECRETS` без просьбы | Нет |
 | Коммит или push в стадии `research` / `plan` | Нет |
 | `implement` без `git.branch` | Нет, спроси |
-| `release` без `release_branches`, `merge` без `merge_branches` | Нет, спроси |
-| MR в стадиях `release` и `merge` | Нет, только прямой push fast-forward |
+| `release` без `release_branches`, `transfer` без `target_branches` | Нет, спроси |
+| `transfer` без `transfer_strategy` или выбор стратегии агентом | Нет, спроси |
+| Промежуточные ветки и MR в стадиях `release` и `transfer` | Нет, только прямой push fast-forward |
 | Прямые коммиты и push в защищённую ветку без `git.allow_protected: true` | Нет |
 | Подстановка `${ИМЯ}`, которой нет в `env.yaml` | Ошибка, сообщи |
 
 ## Сводка
 
-Четыре YAML-файла: `env.yaml` (пути машины, прокси, свои переменные), `$SECRETS` (плоский словарь ключей), `ws.yaml` (источники кода с `access`, настройки git, правила и секреты пространства, стенды), `task.yaml` (описание, стадия, ветки, списки веток для выпуска и влития, права на коммит и push, заголовок MR). Схемы строгие: лишнее, пропущенное или неверное поле — остановка и вопрос пользователю. Стадии `research` и `plan` — только чтение и документы; `implement` — правки на ветке задачи; `release` — выпуск версии в ветках `release_branches`; `merge` — влитие изменений задачи в ветки `merge_branches`. В `release` и `merge` изменения уходят прямым push fast-forward, без MR; защищённые целевые ветки требуют `allow_protected: true`.
+Четыре YAML-файла: `env.yaml` (пути машины, прокси, свои переменные), `$SECRETS` (плоский словарь ключей), `ws.yaml` (источники кода с `access`, настройки git, правила и секреты пространства, стенды), `task.yaml` (описание, стадия, ветки, списки веток для выпуска и переноса, стратегия переноса, права на коммит и push, заголовок MR). Схемы строгие: лишнее, пропущенное или неверное поле — остановка и вопрос пользователю. Стадии `research` и `plan` — только чтение и документы; `implement` — правки на ветке задачи; `release` — выпуск версии в ветках `release_branches`; `transfer` — перенос решения в ветки `target_branches` стратегией `transfer_strategy` (`cherry-pick` или `merge`), которую задаёт человек. В `release` и `transfer` изменения уходят прямым push fast-forward, без промежуточных веток и MR; защищённые целевые ветки требуют `allow_protected: true`.

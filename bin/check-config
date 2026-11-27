@@ -281,7 +281,7 @@ def check_task(td, protected=None):
     check_keys(path, d, {
         "issue": (True, is_str),
         "jira": (True, is_str_or_null),
-        "stage": (True, is_enum("research", "plan", "implement", "release", "merge")),
+        "stage": (True, is_enum("research", "plan", "implement", "release", "transfer")),
         "journal": (True, is_bool),
         "git": (True, any_ok),
     })
@@ -296,14 +296,15 @@ def check_task(td, protected=None):
             "push": (True, is_tri),
             "merge_request_title": (True, is_str_or_null),
             "release_branches": (False, is_branch_list),
-            "merge_branches": (False, is_branch_list),
+            "target_branches": (False, is_branch_list),
+            "transfer_strategy": (False, lambda v: None if v in (None, "cherry-pick", "merge") else "ожидалось cherry-pick, merge или null"),
             "allow_protected": (False, is_bool),
         }, "git.")
         g = d["git"]
         stage = d.get("stage")
         br = g.get("branch")
         allow = g.get("allow_protected") is True
-        lists = {"release": "release_branches", "merge": "merge_branches"}
+        lists = {"release": "release_branches", "transfer": "target_branches"}
 
         def is_prot(b):
             return isinstance(b, str) and any(fnmatch.fnmatchcase(b, pat) for pat in (protected or DEFAULT_PROTECTED))
@@ -323,8 +324,14 @@ def check_task(td, protected=None):
                 err(path, f"{field}: для stage: {stage} нужен непустой список веток")
             if g.get("merge_request_title") is not None:
                 err(path, f"git.merge_request_title: в stage: {stage} должно быть null, изменения отправляются прямо в ветки")
-            if stage == "merge" and br in targets:
-                err(path, f"git.merge_branches: '{br}' - это git.branch, ветка не вливается сама в себя")
+            if stage == "transfer":
+                strategy = g.get("transfer_strategy")
+                if strategy is None:
+                    err(path, "git.transfer_strategy: для stage: transfer нужна стратегия cherry-pick или merge")
+                if strategy == "merge" and br is None:
+                    err(path, "git.branch: при transfer_strategy: merge нужна ветка, из которой переносится решение")
+                if br in targets:
+                    err(path, f"git.target_branches: '{br}' - это git.branch, ветка не переносится сама в себя")
         if field:
             prot = [b for b in targets if is_prot(b)]
             for b in prot:

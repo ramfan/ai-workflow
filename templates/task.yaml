@@ -12,8 +12,10 @@ jira: null
 #   plan      - исследование и план. То же, что research; результат - документы с планом в папке задачи.
 #   implement - реализация. Worktree на ветке задачи, правки, коммиты и push по настройкам ниже.
 #   release   - выпуск версии в каждой ветке из git.release_branches по правилу выпуска пространства.
-#   merge     - влитие изменений задачи в каждую ветку из git.merge_branches, без повышения версии.
-#   В release и merge изменения уходят прямым push fast-forward, без MR (rules/worktrees.md, п. 3.9).
+#   transfer  - перенос готового решения в каждую ветку из git.target_branches стратегией git.transfer_strategy,
+#               без повышения версии.
+#   В release и transfer изменения уходят прямо в целевые ветки push fast-forward, без промежуточных веток и MR
+#   (rules/worktrees.md, п. 3.9).
 stage: research
 
 # Вести журнал выполнения в journal/ (rules/journal.md).
@@ -21,15 +23,20 @@ journal: true
 
 git:
   # От какой ветки создаётся ветка задачи. В стадии research/plan - какую ветку исследовать, если branch пуст.
-  # В merge вместе с branch задаёт, что вливать: коммиты base_branch..branch.
+  # В transfer со стратегией cherry-pick вместе с branch задаёт, что переносить: коммиты base_branch..branch.
   base_branch: master
   # Ветка задачи. Одно имя во всех репозиториях и подмодулях задачи. null - не задана (для implement обязательна).
-  # В merge - ветка, из которой берутся изменения; в неё ничего не коммитится.
+  # В transfer - ветка, из которой переносится решение; в неё ничего не коммитится. При стратегии merge обязательна.
   branch: null
   # Ветки для выпуска версии в стадии release, в порядке выпуска. Например [1.2.x, 1.3.x]. Для release обязательны.
   release_branches: []
-  # Ветки для влития в стадии merge, в порядке влития. Например [1.2.x, 1.3.x]. Для merge обязательны.
-  merge_branches: []
+  # Ветки, в которые переносится решение в стадии transfer, в порядке переноса. Например [1.2.x, 1.3.x]. Для transfer обязательны.
+  target_branches: []
+  # Способ переноса в стадии transfer. Задаёт человек, агент не выбирает. Для transfer обязателен.
+  #   cherry-pick - выбранные коммиты по одному: git cherry-pick -x (раздел «Что переносить» в task.md или base_branch..branch).
+  #   merge       - вся ветка branch одним коммитом слияния: git merge --no-ff origin/<branch>.
+  #   null        - не задан.
+  transfer_strategy: null
   # Ветка задачи в корневом репозитории (для пространств с подмодулями):
   #   true  - ветка создаётся и в корне: коммит с обновлением указателя подмодуля, MR в корне.
   #   false - в корне ветки нет: правки, коммиты и MR только в подмодулях.
@@ -39,9 +46,9 @@ git:
   commit: ask
   # Push и создание merge request: true - разрешены; ask - перед каждым спросить; false - запрещены.
   push: false
-  # Заголовок merge request, одинаковый во всех репозиториях задачи. null - MR не создаётся. В release и merge - только null.
+  # Заголовок merge request, одинаковый во всех репозиториях задачи. null - MR не создаётся. В release и transfer - только null.
   merge_request_title: null
   # Прямые коммиты и push в защищённые целевые ветки стадии (ws.yaml -> git.protected_branches):
-  # branch в implement, release_branches в release, merge_branches в merge.
+  # branch в implement, release_branches в release, target_branches в transfer.
   #   false - запрещены (по умолчанию); true - разрешены, только fast-forward, без MR (rules/worktrees.md, п. 3.8).
   allow_protected: false
