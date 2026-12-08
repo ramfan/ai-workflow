@@ -270,6 +270,22 @@ def check_ws(env, secrets, ws_dir):
                 check_task(td, protected)
 
 
+SHA_RE = re.compile(r"\b[0-9a-f]{7,40}\b")
+
+
+def has_transfer_list(td, issue):
+    if not isinstance(issue, str):
+        return False
+    try:
+        with open(os.path.join(td, issue), encoding="utf-8") as f:
+            text = f.read()
+    except OSError:
+        return False
+    text = re.sub(r"<!--.*?-->", "", text, flags=re.S)
+    m = re.search(r"^##\s+Что переносить\s*$(.*?)(?=^##\s|\Z)", text, flags=re.M | re.S)
+    return bool(m and SHA_RE.search(m.group(1)))
+
+
 def check_task(td, protected=None):
     path = os.path.join(td, "task.yaml")
     if not os.path.isfile(path):
@@ -332,6 +348,10 @@ def check_task(td, protected=None):
                     err(path, "git.branch: при transfer_strategy: merge нужна ветка, из которой переносится решение")
                 if br in targets:
                     err(path, f"git.target_branches: '{br}' - это git.branch, ветка не переносится сама в себя")
+                if strategy == "cherry-pick" and (br is None or br == g.get("base_branch")) \
+                        and not has_transfer_list(td, d.get("issue")):
+                    err(path, "git.branch: при transfer_strategy: cherry-pick без ветки задачи (null или равна base_branch) "
+                              "нужен заполненный раздел «Что переносить» в файле issue")
         if field:
             prot = [b for b in targets if is_prot(b)]
             for b in prot:

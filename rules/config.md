@@ -114,6 +114,7 @@
 - в `release_branches` или `target_branches` пустая строка, повтор или заглушка `<...>` — ошибка;
 - `transfer` без `transfer_strategy` (`null` или поля нет) — ошибка: способ переноса задаёт человек;
 - `transfer` со стратегией `merge` и `branch: null` — ошибка: не из чего переносить;
+- `transfer` со стратегией `cherry-pick`, `branch` равна `null` или `base_branch`, а в файле `issue` нет заполненного раздела «Что переносить» (хотя бы один SHA) — ошибка: список коммитов взять неоткуда. Влита ли ветка задачи, скрипт не знает; это проверяет агент (`rules/worktrees.md`, п. 3.9);
 - в `transfer` ветка `git.branch` входит в `target_branches` — ошибка: ветка не переносится сама в себя;
 - в `release` и `transfer` `merge_request_title` не `null` — ошибка: изменения отправляются прямо в целевые ветки;
 - в `implement`, `release`, `transfer` есть защищённая целевая ветка (`ws.yaml` → `git.protected_branches`), а `allow_protected` не `true` — ошибка;
