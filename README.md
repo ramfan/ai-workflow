@@ -83,7 +83,7 @@
 AGENTS.md            правила агента
 env.yaml             переменные этой машины (не коммитится)
 secrets.yaml         секреты (не коммитится)
-rules/               общие правила: схемы YAML, worktree, журнал, MR, стенды, тексты для человека и агента
+rules/               общие правила: схемы YAML, worktree, журнал, MR, стенды, тексты для человека и агента, схемы в Markdown (Mermaid)
 templates/           шаблоны env.yaml, secrets.yaml, ws.yaml, task.yaml и др.
 hooks/               общие хуки hook:<имя> и реестр автозапуска TRIGGERS.md
 bin/check-config     проверка всех YAML по схемам

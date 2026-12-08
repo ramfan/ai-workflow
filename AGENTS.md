@@ -188,6 +188,7 @@
 | `rules/human-readable-texts.md` | Тексты, которые читает человек: коротко и без воды |
 | `rules/agent-texts.md` | Тексты для агента (промпты субагентам, рассуждения, `.context.md`, правила, хуки, инструкции в шаблонах): подробно, со всем контекстом |
 | `rules/task-documents.md` | Документы задачи: контекст в `.context.md`, вопросы в `questions.md`, план в `plan.md`, варианты решения в `variants/` |
+| `rules/diagrams.md` | Схемы и чертежи в Markdown: только Mermaid |
 
 ---
 
